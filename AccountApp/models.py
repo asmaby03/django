@@ -1,17 +1,60 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.core.validators import MinLengthValidator, RegexValidator
+from django.utils import timezone
+
+# ---- Contrôles de saisie ----
+huit_chiffres = RegexValidator(r'^\d{8}$', "Ce champ doit contenir exactement 8 chiffres.")
+
+def validate_past_date(value):
+    """Méthode 1 : la date doit être antérieure à aujourd'hui."""
+    if value >= timezone.localdate():
+        raise ValidationError("La date de naissance doit être antérieure à aujourd'hui.")
+
+
 # Create your models here.
 class user(AbstractUser):
     pass
+
+
 class doctor(user):
-    phone = models.CharField(max_length=8)
-    licence_number = models.CharField(max_length=6, unique=True)
-    specialities=models.ManyToManyField('Speciality', related_name='doctors',null=True)
+    phone = models.CharField(max_length=8, validators=[huit_chiffres])
+    licence_number = models.CharField(max_length=6, unique=True, validators=[MinLengthValidator(6)])
+    specialities = models.ManyToManyField('Speciality', related_name='doctors', null=True)
+
+    class Meta:
+        verbose_name = "Doctor"
+        verbose_name_plural = "Doctors"
+
+    def __str__(self):
+        return f"Dr {self.first_name} {self.last_name}"
+
 
 class Patient(user):
-    phone = models.CharField(max_length=8)
-    birth_date = models.DateField()
-    national_id = models.CharField(max_length=8, unique=True)
+    phone = models.CharField(max_length=8, validators=[huit_chiffres])
+    birth_date = models.DateField(validators=[validate_past_date])
+    national_id = models.CharField(max_length=8, unique=True, validators=[huit_chiffres])
+
+    class Meta:
+        verbose_name = "Patient"
+        verbose_name_plural = "Patients"
+
+    def clean(self):
+        """Méthode 2 : même règle dans clean()."""
+        super().clean()
+        if self.birth_date and self.birth_date >= timezone.localdate():
+            raise ValidationError({'birth_date': "La date de naissance doit être antérieure à aujourd'hui."})
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
 
 class Speciality(models.Model):
     name = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name_plural = "Specialities"
+
+    def __str__(self):
+        return self.name

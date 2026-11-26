@@ -1,3 +1,16 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from .models import user, doctor, Patient, Speciality
 
-# Register your models here.
+admin.site.register(user, UserAdmin)
+admin.site.register(Speciality)
+
+@admin.register(doctor)
+class DoctorAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        return ('licence_number',) if obj else ()
+
+@admin.register(Patient)
+class PatientAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        return ('national_id',) if obj else ()
