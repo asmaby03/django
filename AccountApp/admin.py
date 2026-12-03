@@ -7,6 +7,8 @@ admin.site.register(Speciality)
 
 @admin.register(doctor)
 class DoctorAdmin(admin.ModelAdmin):
+    list_display = ('username', 'first_name', 'last_name', 'phone', 'licence_number')
+
     def get_readonly_fields(self, request, obj=None):
         return ('licence_number',) if obj else ()
 
